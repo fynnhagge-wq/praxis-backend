@@ -1,0 +1,62 @@
+﻿<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1c7c54" />
+  <title>Patienten-Kalender</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Patienten-Kalender</h1>
+    <p class="subtitle">50-Minuten-Termine, 7-8 Stunden pro Tag</p>
+
+    <section class="card">
+      <h2>Neuen Patienten eintragen</h2>
+      <form id="appointment-form">
+        <label>
+          Patient
+          <input id="patient-name" type="text" placeholder="Name" required />
+        </label>
+
+        <label>
+          Datum
+          <input id="appointment-date" type="date" required />
+        </label>
+
+        <label>
+          Arbeitszeit pro Tag
+          <select id="work-hours">
+            <option value="7">7 Stunden</option>
+            <option value="8" selected>8 Stunden</option>
+          </select>
+        </label>
+
+        <button type="submit">Termin einplanen</button>
+      </form>
+      <p id="form-message" class="message"></p>
+    </section>
+
+    <section class="card">
+      <h2>Tagesübersicht</h2>
+      <div class="row">
+        <label>
+          Tag auswählen
+          <input id="view-date" type="date" />
+        </label>
+      </div>
+      <div id="day-summary" class="summary"></div>
+      <ul id="appointments-list" class="appointments"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    }
+  </script>
+</body>
+</html>

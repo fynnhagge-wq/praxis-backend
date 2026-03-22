@@ -1,0 +1,9 @@
+﻿{
+  "name": "Patienten Kalender",
+  "short_name": "Kalender",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#1c7c54",
+  "lang": "de"
+}

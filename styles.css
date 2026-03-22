@@ -1,0 +1,122 @@
+﻿:root {
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1c2230;
+  --muted: #5d6678;
+  --primary: #1c7c54;
+  --danger: #b42318;
+  --border: #d9dfeb;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  background: linear-gradient(160deg, #eef5ff 0%, var(--bg) 40%, #f7fdf9 100%);
+  color: var(--text);
+}
+
+.container {
+  max-width: 800px;
+  margin: 24px auto;
+  padding: 0 16px 24px;
+}
+
+h1 { margin-bottom: 4px; }
+.subtitle { margin-top: 0; color: var(--muted); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+form, .row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+input, select, button {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 14px;
+}
+
+button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+button:hover { opacity: 0.94; }
+
+.message {
+  margin-top: 10px;
+  min-height: 20px;
+  font-weight: 600;
+}
+
+.message.error { color: var(--danger); }
+.message.success { color: var(--primary); }
+
+.summary {
+  margin-top: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.appointments {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.appointments li {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.actions button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.secondary {
+  background: #2b6cb0;
+}
+
+.danger {
+  background: var(--danger);
+}
+
+.small {
+  color: var(--muted);
+  font-size: 13px;
+  margin-left: 8px;
+}
