@@ -13,43 +13,66 @@
     <h1>Patienten-Kalender</h1>
     <p class="subtitle">50-Minuten-Termine, 7-8 Stunden pro Tag</p>
 
-    <section class="card">
-      <h2>Neuen Patienten eintragen</h2>
-      <form id="appointment-form">
+    <section id="login-section" class="card">
+      <h2>Anmeldung</h2>
+      <form id="login-form">
         <label>
-          Patient
-          <input id="patient-name" type="text" placeholder="Name" required />
+          Benutzername
+          <input id="login-username" type="text" placeholder="Benutzername" required />
         </label>
-
         <label>
-          Datum
-          <input id="appointment-date" type="date" required />
+          Passwort
+          <input id="login-password" type="password" placeholder="Passwort" required />
         </label>
-
-        <label>
-          Arbeitszeit pro Tag
-          <select id="work-hours">
-            <option value="7">7 Stunden</option>
-            <option value="8" selected>8 Stunden</option>
-          </select>
-        </label>
-
-        <button type="submit">Termin einplanen</button>
+        <button type="submit">Anmelden</button>
       </form>
-      <p id="form-message" class="message"></p>
+      <p id="login-message" class="message"></p>
     </section>
 
-    <section class="card">
-      <h2>Tagesübersicht</h2>
-      <div class="row">
-        <label>
-          Tag auswählen
-          <input id="view-date" type="date" />
-        </label>
+    <div id="app-section" style="display:none">
+      <div class="row" style="justify-content:flex-end;margin-bottom:0.5rem">
+        <span id="logged-in-user" class="small"></span>
+        <button id="logout-btn" type="button" class="secondary" style="margin-left:0.5rem">Abmelden</button>
       </div>
-      <div id="day-summary" class="summary"></div>
-      <ul id="appointments-list" class="appointments"></ul>
-    </section>
+
+      <section class="card">
+        <h2>Neuen Patienten eintragen</h2>
+        <form id="appointment-form">
+          <label>
+            Patient
+            <input id="patient-name" type="text" placeholder="Name" required />
+          </label>
+
+          <label>
+            Datum
+            <input id="appointment-date" type="date" required />
+          </label>
+
+          <label>
+            Arbeitszeit pro Tag
+            <select id="work-hours">
+              <option value="7">7 Stunden</option>
+              <option value="8" selected>8 Stunden</option>
+            </select>
+          </label>
+
+          <button type="submit">Termin einplanen</button>
+        </form>
+        <p id="form-message" class="message"></p>
+      </section>
+
+      <section class="card">
+        <h2>Tagesübersicht</h2>
+        <div class="row">
+          <label>
+            Tag auswählen
+            <input id="view-date" type="date" />
+          </label>
+        </div>
+        <div id="day-summary" class="summary"></div>
+        <ul id="appointments-list" class="appointments"></ul>
+      </section>
+    </div>
   </main>
 
   <script src="app.js"></script>

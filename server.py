@@ -1,16 +1,35 @@
 ﻿from __future__ import annotations
 
+import functools
+import os
+import secrets
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, session
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "appointments.db"
 SLOT_MINUTES = 50
 
 app = Flask(__name__, static_folder=str(BASE_DIR), static_url_path="")
+app.secret_key = os.environ.get("SECRET_KEY", secrets.token_hex(32))
+
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+
+
+def login_required(fn):
+    """Decorator that rejects unauthenticated requests with 401."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("authenticated"):
+            return jsonify({"ok": False, "message": "Nicht autorisiert."}), 401
+        return fn(*args, **kwargs)
+
+    return wrapper
 
 
 def get_db() -> sqlite3.Connection:
@@ -65,7 +84,38 @@ def find_next_slot(conn: sqlite3.Connection, date: str, max_slots: int, exclude_
     return next_slot
 
 
+@app.post("/api/login")
+def login():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
+
+    if not ADMIN_PASSWORD:
+        return jsonify({"ok": False, "message": "Kein Admin-Passwort konfiguriert. Bitte ADMIN_PASSWORD setzen."}), 503
+
+    if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+        session["authenticated"] = True
+        session["username"] = username
+        return jsonify({"ok": True, "message": "Erfolgreich angemeldet."})
+
+    return jsonify({"ok": False, "message": "Benutzername oder Passwort falsch."}), 401
+
+
+@app.post("/api/logout")
+def logout():
+    session.clear()
+    return jsonify({"ok": True, "message": "Erfolgreich abgemeldet."})
+
+
+@app.get("/api/auth/status")
+def auth_status():
+    if session.get("authenticated"):
+        return jsonify({"authenticated": True, "username": session.get("username", "")})
+    return jsonify({"authenticated": False})
+
+
 @app.get("/api/appointments")
+@login_required
 def list_appointments():
     date = request.args.get("date", "").strip()
     if not date:
@@ -93,6 +143,7 @@ def list_appointments():
 
 
 @app.post("/api/appointments")
+@login_required
 def add_appointment():
     data = request.get_json(silent=True) or {}
     patient = str(data.get("patient", "")).strip()
@@ -140,6 +191,7 @@ def add_appointment():
 
 
 @app.patch("/api/appointments/<int:appointment_id>/rename")
+@login_required
 def rename_appointment(appointment_id: int):
     data = request.get_json(silent=True) or {}
     patient = str(data.get("patient", "")).strip()
@@ -157,6 +209,7 @@ def rename_appointment(appointment_id: int):
 
 
 @app.patch("/api/appointments/<int:appointment_id>/move")
+@login_required
 def move_appointment(appointment_id: int):
     data = request.get_json(silent=True) or {}
     new_date = str(data.get("date", "")).strip()
@@ -198,6 +251,7 @@ def move_appointment(appointment_id: int):
 
 
 @app.delete("/api/appointments/<int:appointment_id>")
+@login_required
 def delete_appointment(appointment_id: int):
     with get_db() as conn:
         exists = conn.execute("SELECT id FROM appointments WHERE id = ?", (appointment_id,)).fetchone()

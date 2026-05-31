@@ -22,6 +22,85 @@ const API_BASE = (() => {
 
 const apiUrl = (path) => `${API_BASE}${path}`;
 
+const loginSection = document.getElementById("login-section");
+const appSection = document.getElementById("app-section");
+const loginForm = document.getElementById("login-form");
+const loginMessage = document.getElementById("login-message");
+const logoutBtn = document.getElementById("logout-btn");
+const loggedInUser = document.getElementById("logged-in-user");
+
+function showLogin() {
+  loginSection.style.display = "";
+  appSection.style.display = "none";
+}
+
+function showApp(username) {
+  loginSection.style.display = "none";
+  appSection.style.display = "";
+  if (loggedInUser) {
+    loggedInUser.textContent = username || "";
+  }
+}
+
+async function checkAuth() {
+  try {
+    const res = await fetch(apiUrl("/api/auth/status"), { credentials: "include" });
+    const data = await res.json();
+    if (data.authenticated) {
+      showApp(data.username);
+      setTodayDefaults();
+      return;
+    }
+  } catch (_) {
+    // ignore
+  }
+  showLogin();
+}
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value;
+
+  try {
+    const res = await fetch(apiUrl("/api/login"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      loginMessage.textContent = "";
+      showApp(username);
+      setTodayDefaults();
+    } else {
+      loginMessage.textContent = data.message || "Anmeldung fehlgeschlagen.";
+      loginMessage.className = "message error";
+    }
+  } catch (_) {
+    loginMessage.textContent = "Server nicht erreichbar.";
+    loginMessage.className = "message error";
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  try {
+    await fetch(apiUrl("/api/logout"), { method: "POST", credentials: "include" });
+  } catch (_) {
+    // ignore
+  }
+  showLogin();
+});
+
+function handleUnauthorized(response) {
+  if (response.status === 401) {
+    showLogin();
+    return true;
+  }
+  return false;
+}
+
 const form = document.getElementById("appointment-form");
 const patientNameInput = document.getElementById("patient-name");
 const appointmentDateInput = document.getElementById("appointment-date");
@@ -43,7 +122,10 @@ function minutesToHm(minutes) {
 }
 
 async function getDayAppointments(date) {
-  const response = await fetch(apiUrl(`/api/appointments?date=${encodeURIComponent(date)}`));
+  const response = await fetch(apiUrl(`/api/appointments?date=${encodeURIComponent(date)}`), { credentials: "include" });
+  if (handleUnauthorized(response)) {
+    return [];
+  }
   if (!response.ok) {
     throw new Error("Termine konnten nicht geladen werden.");
   }
@@ -62,8 +144,13 @@ async function addAppointment(patient, date, workHours) {
       headers: {
         "Content-Type": "application/json"
       },
+      credentials: "include",
       body: JSON.stringify({ patient, date, workHours })
     });
+
+    if (handleUnauthorized(response)) {
+      return { ok: false, message: "Sitzung abgelaufen. Bitte erneut anmelden." };
+    }
 
     const payload = await response.json().catch(() => ({ ok: false, message: "Unbekannter Fehler." }));
     if (!response.ok) {
@@ -83,8 +170,12 @@ async function renameAppointment(id, patient) {
       headers: {
         "Content-Type": "application/json"
       },
+      credentials: "include",
       body: JSON.stringify({ patient })
     });
+    if (handleUnauthorized(response)) {
+      return { ok: false, message: "Sitzung abgelaufen. Bitte erneut anmelden." };
+    }
     return response.json().catch(() => ({ ok: false, message: "Unbekannter Fehler." }));
   } catch (error) {
     return { ok: false, message: "Server nicht erreichbar." };
@@ -98,8 +189,12 @@ async function moveAppointment(id, date, workHours) {
       headers: {
         "Content-Type": "application/json"
       },
+      credentials: "include",
       body: JSON.stringify({ date, workHours })
     });
+    if (handleUnauthorized(response)) {
+      return { ok: false, message: "Sitzung abgelaufen. Bitte erneut anmelden." };
+    }
     return response.json().catch(() => ({ ok: false, message: "Unbekannter Fehler." }));
   } catch (error) {
     return { ok: false, message: "Server nicht erreichbar." };
@@ -108,7 +203,10 @@ async function moveAppointment(id, date, workHours) {
 
 async function deleteAppointment(id) {
   try {
-    const response = await fetch(apiUrl(`/api/appointments/${id}`), { method: "DELETE" });
+    const response = await fetch(apiUrl(`/api/appointments/${id}`), { method: "DELETE", credentials: "include" });
+    if (handleUnauthorized(response)) {
+      return { ok: false, message: "Sitzung abgelaufen. Bitte erneut anmelden." };
+    }
     return response.json().catch(() => ({ ok: false, message: "Unbekannter Fehler." }));
   } catch (error) {
     return { ok: false, message: "Server nicht erreichbar." };
@@ -243,4 +341,4 @@ async function renderDay(date) {
   }
 }
 
-setTodayDefaults();
+checkAuth();
