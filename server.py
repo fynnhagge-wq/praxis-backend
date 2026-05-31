@@ -1,7 +1,10 @@
 ﻿from __future__ import annotations
 
+import os
+import re
 import sqlite3
 from datetime import datetime, timezone
+from functools import wraps
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
@@ -11,6 +14,41 @@ DB_PATH = BASE_DIR / "appointments.db"
 SLOT_MINUTES = 50
 
 app = Flask(__name__, static_folder=str(BASE_DIR), static_url_path="")
+
+API_KEY = os.environ.get("API_KEY", "")
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+ALLOWED_STATIC_FILES = {
+    "index.html",
+    "app.js",
+    "styles.css",
+    "manifest.json",
+    "sw.js",
+    "_redirects",
+}
+
+
+def require_api_key(f):
+    """Reject requests when API_KEY is set and the caller doesn't provide it."""
+
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if API_KEY:
+            provided = (
+                request.headers.get("X-API-Key", "")
+                or request.args.get("apiKey", "")
+            )
+            if provided != API_KEY:
+                return jsonify({"error": "Unauthorized"}), 401
+        return f(*args, **kwargs)
+
+    return decorated
+
+
+def _valid_date(value: str) -> bool:
+    """Return True if *value* looks like YYYY-MM-DD."""
+    return bool(_DATE_RE.match(value))
 
 
 def get_db() -> sqlite3.Connection:
@@ -66,10 +104,13 @@ def find_next_slot(conn: sqlite3.Connection, date: str, max_slots: int, exclude_
 
 
 @app.get("/api/appointments")
+@require_api_key
 def list_appointments():
     date = request.args.get("date", "").strip()
     if not date:
         return jsonify({"error": "Parameter 'date' fehlt."}), 400
+    if not _valid_date(date):
+        return jsonify({"error": "Ungültiges Datumsformat. Erwartet: YYYY-MM-DD."}), 400
 
     with get_db() as conn:
         rows = conn.execute(
@@ -93,6 +134,7 @@ def list_appointments():
 
 
 @app.post("/api/appointments")
+@require_api_key
 def add_appointment():
     data = request.get_json(silent=True) or {}
     patient = str(data.get("patient", "")).strip()
@@ -108,6 +150,9 @@ def add_appointment():
 
     if not date:
         return jsonify({"ok": False, "message": "Bitte Datum wählen."}), 400
+
+    if not _valid_date(date):
+        return jsonify({"ok": False, "message": "Ungültiges Datumsformat. Erwartet: YYYY-MM-DD."}), 400
 
     if work_hours not in (7, 8):
         return jsonify({"ok": False, "message": "Arbeitsstunden müssen 7 oder 8 sein."}), 400
@@ -140,6 +185,7 @@ def add_appointment():
 
 
 @app.patch("/api/appointments/<int:appointment_id>/rename")
+@require_api_key
 def rename_appointment(appointment_id: int):
     data = request.get_json(silent=True) or {}
     patient = str(data.get("patient", "")).strip()
@@ -157,6 +203,7 @@ def rename_appointment(appointment_id: int):
 
 
 @app.patch("/api/appointments/<int:appointment_id>/move")
+@require_api_key
 def move_appointment(appointment_id: int):
     data = request.get_json(silent=True) or {}
     new_date = str(data.get("date", "")).strip()
@@ -167,6 +214,8 @@ def move_appointment(appointment_id: int):
 
     if not new_date:
         return jsonify({"ok": False, "message": "Bitte Datum wählen."}), 400
+    if not _valid_date(new_date):
+        return jsonify({"ok": False, "message": "Ungültiges Datumsformat. Erwartet: YYYY-MM-DD."}), 400
     if work_hours not in (7, 8):
         return jsonify({"ok": False, "message": "Arbeitsstunden müssen 7 oder 8 sein."}), 400
 
@@ -198,6 +247,7 @@ def move_appointment(appointment_id: int):
 
 
 @app.delete("/api/appointments/<int:appointment_id>")
+@require_api_key
 def delete_appointment(appointment_id: int):
     with get_db() as conn:
         exists = conn.execute("SELECT id FROM appointments WHERE id = ?", (appointment_id,)).fetchone()
@@ -216,9 +266,15 @@ def index():
 
 @app.get("/<path:path>")
 def static_files(path: str):
+    if path not in ALLOWED_STATIC_FILES:
+        return jsonify({"error": "Not found"}), 404
     return send_from_directory(BASE_DIR, path)
 
 
 if __name__ == "__main__":
     init_db()
-    app.run(host="0.0.0.0", port=8080, debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=8080,
+        debug=os.environ.get("FLASK_DEBUG", "0") == "1",
+    )

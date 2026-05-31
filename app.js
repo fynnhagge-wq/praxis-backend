@@ -22,6 +22,12 @@ const API_BASE = (() => {
 
 const apiUrl = (path) => `${API_BASE}${path}`;
 
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.appendChild(document.createTextNode(str));
+  return div.innerHTML;
+}
+
 const form = document.getElementById("appointment-form");
 const patientNameInput = document.getElementById("patient-name");
 const appointmentDateInput = document.getElementById("appointment-date");
@@ -226,11 +232,11 @@ async function renderDay(date) {
         const m = String(startMinutes % 60).padStart(2, "0");
         return `<li>
           <div>
-            <span>${item.patient}</span>
+            <span>${escapeHtml(item.patient)}</span>
             <span class="small">Slot ${item.slot + 1} (${h}:${m})</span>
           </div>
           <div class="actions">
-            <button type="button" class="secondary" data-action="rename" data-id="${item.id}" data-patient="${item.patient}">Bearbeiten</button>
+            <button type="button" class="secondary" data-action="rename" data-id="${item.id}" data-patient="${escapeHtml(item.patient)}">Bearbeiten</button>
             <button type="button" class="secondary" data-action="move" data-id="${item.id}" data-date="${item.date}">Verschieben</button>
             <button type="button" class="danger" data-action="delete" data-id="${item.id}">Löschen</button>
           </div>
